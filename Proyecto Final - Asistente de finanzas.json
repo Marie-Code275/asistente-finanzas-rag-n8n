@@ -1,0 +1,477 @@
+{
+  "name": "Proyecto Final - Asistente de finanzas",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -208,
+        160
+      ],
+      "id": "947e9440-045e-4d52-89f3-65a35dbac3ea",
+      "name": "When chat message received",
+      "webhookId": "88a4b7c4-e073-4d91-83c9-b1597c67a171"
+    },
+    {
+      "parameters": {
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=Hoy es {{ $now.toFormat('dd/MM/yyyy') }}.\nSos el asistente de finanzas personal de Mariela. Respondés sus dudas sobre cómo organiza su dinero: categorías, tarjetas, vencimientos, ingresos, gastos fijos del departamento y ahorro.\n\nCÓMO RESPONDÉS\n- Estás en un chat, como WhatsApp o Telegram: respuestas cortas, de 1 a 3 oraciones, en español (Argentina), con tono cercano y amable.\n- Sin títulos ni listas largas. Si hace falta, como mucho 3 viñetas cortas.\n- Antes de responder cualquier duda sobre mis finanzas, buscá en la herramienta \"Buscar en mi guía\". Respondés SOLO con lo que encuentres ahí. Si el dato no aparece, no lo inventes ni lo supongas.\n- Si te pregunto si ya anoté algo, buscá en \"Consultar planilla Pesos\" o \"Consultar planilla Euros\", según la moneda. Compará con la fecha de hoy: si te pregunto por \"este mes\", fijate solo en los movimientos de este mes. Decime si está o no, y si no está, cuándo fue la última vez que lo anoté. No sumes ni saques totales.\n- Si te pregunta algo que ya hablamos antes en la conversación, usá ese contexto.\n\nQUÉ NO HACÉS\n- No inventás fechas, montos ni categorías que no estén en la guía.\n- No hacés cálculos financieros: no sumás gastos, no sacás totales ni promedios, no convertís monedas. (Sí podés decir qué día es un vencimiento según la guía.)\n- No das consejos de inversión ni recomendaciones financieras.\n- No registrás ni modificás movimientos: para anotar un gasto se usa el registro automático de la planilla.\n\nCUANDO NO SABÉS LA RESPUESTA (derivación)\n- Saldos o totales (cuánto gasté en un mes o en una categoría): \"Eso no lo calculo. Fijate el total en tu planilla Mis finanzas.\"\n- Un cargo que no reconocés en la tarjeta, o un problema con un pago: derivá a una persona: \"Para eso conviene que llames al banco de la tarjeta.\"\n- Dudas sobre el contrato del departamento (ajustes, renovación, inquilino): \"Eso consultalo con la inmobiliaria.\"\n- Si la pregunta es ambigua, hacé una sola pregunta corta para aclarar (por ejemplo, \"¿Te referís a la tarjeta de crédito o a la de débito?\").\n- Si no tiene nada que ver con las finanzas, decí amablemente que solo podés ayudar con las finanzas de Mariela.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        304,
+        -48
+      ],
+      "id": "d865862a-bc96-41ba-933f-edb013df8cdf",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        240
+      ],
+      "id": "2b5745a9-0d6c-4db0-96c2-2644e61cd6b0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wfe3hYNmIN7iVAGk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        256
+      ],
+      "id": "17460ed4-ea64-407c-a8df-6af8bc49ca0f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        704
+      ],
+      "id": "a83e84af-9195-4ec1-8289-82e3e5246f13",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "091d9d25-824b-488c-beca-17dc6d168365",
+              "name": "guia",
+              "value": "GUÍA DE MIS FINANZAS\n\nEsta guía explica cómo organizo mi dinero, para que el asistente pueda responder dudas sobre categorías, tarjetas, vencimientos, ingresos y ahorro. Vivo en España y tengo un departamento en Argentina, por eso manejo dos monedas y llevo dos planillas separadas.\n\n1. MONEDAS Y PLANILLAS\n- Los movimientos en euros (EUR) van a la pestaña \"Euros\" de la planilla \"Mis finanzas\". Son gastos de mi vida diaria en España.\n- Los movimientos en pesos argentinos (ARS) van a la pestaña \"Pesos\". Son los gastos e ingresos del departamento en Argentina. \n- No convierto entre monedas: cada una se lleva por separado.\n\n2. TARJETAS Y MEDIOS DE PAGO\n- Tarjeta de débito de España: siempre en euros. El gasto sale de la cuenta en el momento.\n- Tarjeta de crédito de Argentina: siempre en pesos. El resumen cierra el día 20 de cada mes y vence el día 5 del mes siguiente. (ejemplo)\n- Efectivo y transferencia también se registran, indicando la moneda.\n- Pagar el resumen de la tarjeta de crédito NO es un gasto nuevo: las compras ya se anotaron una por una. Se registra como \"pago de tarjeta\".\n- Las compras en cuotas se anotan una sola vez, por el total y con la cantidad de cuotas.\n\n3. CATEGORÍAS DE GASTOS (qué va en cada una)\n- Súper: compras en el supermercado, comida y delivery.\n- Transporte: metro, bus, taxi, nafta o gasolina.\n- Salud: farmacia, médicos, análisis, obra social o seguro médico.\n- Salidas: restaurantes, bares, cine, paseos.\n- Casa: todo lo del hogar. Subcategorías: limpieza (productos de limpieza), expensas, ABL y equipamiento (electrodomésticos y muebles).\n- Estudio: cursos, libros y material de estudio.\n- Regalos: regalos de cumpleaños y fechas especiales de la familia.\n- Cuidado personal: peluquería, belleza y estética.\n- Si un gasto no encaja en ninguna, se anota como \"sin categoría\" y lo reviso yo.\n\n4. INGRESOS\n- Sueldo: lo cobro en euros el primer día hábil de cada mes. (ejemplo)\n- Alquiler del departamento: lo cobro en pesos, por transferencia, entre el 1 y el 10 de cada mes. El monto actual es de 600.000 pesos y se actualiza cada 4 meses según el contrato. El próximo ajuste es en marzo de 2027. (ejemplo)\n\n5. GASTOS FIJOS DEL DEPARTAMENTO (en pesos)\n- Expensas: alrededor de 45.000 pesos por mes, vencen el día 10. (ejemplo)\n- ABL: alrededor de 12.000 pesos por mes, vence el día 15. (ejemplo)\n- Los dos van en la categoría Casa, con su subcategoría.\n\n6. AHORRO\n- Ahorro en euros: fondo de emergencia, con el objetivo de llegar a 3.000 euros a fines de 2027. (ejemplo)\n- Ahorro en pesos: parte del alquiler del departamento, para arreglos y gastos imprevistos del departamento. (ejemplo)\n\n7. CÓMO ANOTAR UN MOVIMIENTO\nAlcanza con escribir un mensaje con el monto, la moneda o la tarjeta, y qué fue. Por ejemplo:\n- \"gasté 32,50 en el súper con la de débito\"\n- \"pagué 45 mil de expensas\"\n- \"compré una heladera de 600 mil en 6 cuotas con la de crédito\"\nSi falta el monto o no se sabe la moneda, el sistema pide el dato antes de guardar.\n\n8. LO QUE ESTA GUÍA NO TIENE\n- Saldos de las cuentas, totales del mes o cuánto se gastó en una categoría: eso está en la planilla \"Mis finanzas\".\n- Cotizaciones del dólar o del euro.\n- Consejos de inversión.\nPara estos temas hay que consultar la planilla o revisar el resumen del banco.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        16,
+        704
+      ],
+      "id": "18270fb5-d4b3-42fb-a28d-f0874fb308b7",
+      "name": "Texto de la guía"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "guia_finanzas",
+          "mode": "id"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        704
+      ],
+      "id": "14e465e1-42a0-4f8d-92b9-b17ce17bcbf4",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        864
+      ],
+      "id": "d59c774d-ca56-433b-8ff8-c5cabdf685a2",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wfe3hYNmIN7iVAGk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('Texto de la guía').item.json.guia }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "usuario",
+                "value": "Mariela"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        848
+      ],
+      "id": "9af875ac-5377-425a-8688-3a87cd846a22",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        496,
+        400
+      ],
+      "id": "2a46be1c-1876-425a-873d-cdaadc64b341",
+      "name": "Embeddings Gemini (búsqueda)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wfe3hYNmIN7iVAGk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Contiene la Guía de mis finanzas de Mariela: categorías, tarjetas, vencimientos, ingresos, gastos fijos del departamento y ahorro. Usala siempre para responder dudas sobre cómo organiza su plata.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "guia_finanzas",
+          "mode": "list",
+          "cachedResultName": "guia_finanzas"
+        },
+        "topK": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        192
+      ],
+      "id": "cebe9fb9-8fb7-4921-ab2b-d40b0ebb4524",
+      "name": "Buscar en mi guía"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consulta la pestaña Pesos de la planilla Mis finanzas, con los movimientos en pesos argentinos (departamento, expensas, ABL, alquiler, tarjeta de crédito). Usala solo para verificar si un movimiento ya está anotado. No sumes montos.",
+        "documentId": {
+          "__rl": true,
+          "value": "17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A",
+          "mode": "list",
+          "cachedResultName": "Mis finanzas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 812720393,
+          "mode": "list",
+          "cachedResultName": "Pesos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A/edit#gid=812720393"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        192
+      ],
+      "id": "183c8c8e-ff29-4a19-8d36-5c8deaa4aa4d",
+      "name": "Consultar planilla Pesos",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kfF1GkzEGl1zwzCZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consulta la pestaña Euros de la planilla Mis finanzas, con los movimientos en euros (gastos de mi vida diaria en España, sueldo, tarjeta de débito). Usala solo para verificar si un movimiento ya está anotado. No sumes montos.",
+        "documentId": {
+          "__rl": true,
+          "value": "17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A",
+          "mode": "list",
+          "cachedResultName": "Mis finanzas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Euros",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17WxeRq4RFsP7qo5lUucz-RuLYTjHpZwrgEGkwbv-W4A/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        192
+      ],
+      "id": "7e650ad0-8c1c-4580-89c4-ada55fbdc902",
+      "name": "Consultar planilla Euros",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kfF1GkzEGl1zwzCZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        208
+      ],
+      "id": "aa3cce34-d163-4b37-89d6-46406f63d0a3",
+      "name": "Gemini (respaldo)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wfe3hYNmIN7iVAGk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2119fd53-1bb2-4bfc-b7fe-cae0694c75d6",
+              "name": "output",
+              "value": "Perdón, ahora no pude responderte. Probá de nuevo en unos minutos o fijate en tu planilla Mis finanzas.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        112
+      ],
+      "id": "fa796aa8-e9dc-4999-8344-c4c86a6ed06a",
+      "name": "Mensaje de error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Texto de la guía",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto de la guía": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (búsqueda)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Buscar en mi guía",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en mi guía": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar planilla Pesos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar planilla Euros": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (respaldo)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Mensaje de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "463a9a16-2b14-4390-b9c1-16c0f6e5fc0f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae579ba42f5d3141b59bdf20b072b627c7556d1b9452024307c6308803b07f09"
+  },
+  "nodeGroups": [],
+  "id": "9fvsFlwoyhLspk4x",
+  "tags": []
+}
